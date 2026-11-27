@@ -49,6 +49,8 @@ a { color:#2563eb; }
 .competition-results span { color:#475569;font-size:16px; }
 .solution-link { display:inline-flex;background:#2563eb;color:white;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600; }
 .solution-link:hover { color:white;background:#1d4ed8; }
+.solution-links { display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px; }
+.competition-link { font-weight:600;line-height:1.5; }
 .article-credit { line-height:1.7; }
 @media(max-width:600px) {
  .nav { padding:16px;gap:12px;flex-wrap:wrap; }
