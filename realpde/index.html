@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Our RealPDE solution: real forecasts and visual explanations of the biggest improvements.">
+<title>RealPDE — Amit Aharoni & Team Pistachio</title><link rel="stylesheet" href="../assets/realpde.css"><script src="../assets/realpde.js" defer></script></head>
+<body><a class="skip" href="#article">Skip to article</a><div class="shell">
+<header class="nav"><a class="brand" href="../">Amit Aharoni</a><nav class="nav-links" aria-label="Main navigation"><a href="../#about">About</a><a href="../#competitions">Competitions</a><a class="external" href="https://github.com/seroy123/realpde-pistachio">Solution Code ↗</a></nav></header>
+<main><div class="article-heading"><a class="back" href="../#competitions">← Back to competitions</a><p class="eyebrow" style="margin-top:32px">Team Pistachio · RealPDE</p><h1>Our RealPDE solution</h1><p class="lede">Deep learning for real fluid dynamics: our approach, validation forecasts, and the experiments behind the solution.</p><p class="byline">Amit Aharoni &amp; Team Pistachio · 2026</p><div class="competition-results" aria-label="Competition results">
+<div><strong>2nd in both tracks</strong><span>RealPDE · NeurIPS 2026</span></div>
+<div><strong>$6,000 team prize</strong><span>Team Pistachio</span></div>
+<div><strong>Oral presentation</strong><span>Selected for NeurIPS 2026 · Sydney, December 2026</span></div>
+</div><a class="solution-link" href="https://github.com/seroy123/realpde-pistachio" target="_blank" rel="noopener noreferrer">View Solution Code ↗</a></div>
+<article class="article-body overview" id="article"><h2 class="problem-title" id="problem">The Problem</h2>
+<div class="summary-intro"><p>RealPDE asks models to predict real fluid flows. Our solution forecasts <strong>20 future velocity frames from 20 observed frames</strong> on a 32 × 64 grid, together with uncertainty bounds. We train a SimVPv2/gSTA model on the released real recordings, then refine its predictions with small learned postprocessing networks.</p><p>Track 1 (T1) uses the current input window; Track 2 (T2) can also use earlier observations from the recording. The strongest T1 setup combines last-frame conditioning, locally scaled residual prediction, flow-aware augmentation, and separate final paths for point forecasts and uncertainty. <strong>T2 keeps that architecture and adds seven causal history features</strong> summarizing observations before the current window. Its weights stay fixed during inference.</p><p>The story is in the choices: what information to expose, which transformations preserve the forecasting task, and where the objectives benefit from their own capacity. Each chapter below explains the intuition, the implementation and the evidence.</p></div>
+<h2 id="forecasts">Validation forecasts</h2>
+<p class="gallery-intro">Two best and two worst validation conditions. Compare the measured flow, our T2 forecast and its error across 20 future frames.</p>
+<div id="forecast-gallery">
+        <div class="gallery-controls"><button id="forecast-play" type="button" aria-pressed="false">Play forecast</button>
+            <label for="forecast-horizon">Frame <output id="forecast-time">+1</output> / 20</label>
+            <input id="forecast-horizon" type="range" min="1" max="20" value="1" aria-label="Forecast frame, synchronized across all four examples"></div>
+        <div class="gallery-column-labels" aria-hidden="true"><span>Measured future</span><span>T2 forecast</span><span>Error</span></div>
+        <section class="forecast-case" aria-label="Best case: Re 8863, AoA 0 degrees">
+            <div class="case-heading"><h3>Re 8,863 <span>·</span> AoA 0°</h3>
+                <span class="case-rank">Best · 1/16</span></div>
+            <div class="forecast-panels"><div class="forecast-panel">
+                <span class="mobile-panel-label">Measured future</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/8850_0-truth.png" width="1280" height="32"
+                    alt="Measured future for Re 8863, AoA 0 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">T2 forecast</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/8850_0-prediction.png" width="1280" height="32"
+                    alt="T2 forecast for Re 8863, AoA 0 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">Error</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/8850_0-error.png" width="1280" height="32"
+                    alt="Error for Re 8863, AoA 0 degrees; 20 synchronized frames."></div>
+            </div></div>
+        </section><section class="forecast-case" aria-label="Best case: Re 5028, AoA 5 degrees">
+            <div class="case-heading"><h3>Re 5,028 <span>·</span> AoA 5°</h3>
+                <span class="case-rank">Best · 2/16</span></div>
+            <div class="forecast-panels"><div class="forecast-panel">
+                <span class="mobile-panel-label">Measured future</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/5025_5-truth.png" width="1280" height="32"
+                    alt="Measured future for Re 5028, AoA 5 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">T2 forecast</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/5025_5-prediction.png" width="1280" height="32"
+                    alt="T2 forecast for Re 5028, AoA 5 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">Error</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/5025_5-error.png" width="1280" height="32"
+                    alt="Error for Re 5028, AoA 5 degrees; 20 synchronized frames."></div>
+            </div></div>
+        </section><section class="forecast-case" aria-label="Worst case: Re 25482, AoA 15 degrees">
+            <div class="case-heading"><h3>Re 25,482 <span>·</span> AoA 15°</h3>
+                <span class="case-rank">Worst · 15/16</span></div>
+            <div class="forecast-panels"><div class="forecast-panel">
+                <span class="mobile-panel-label">Measured future</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_15-truth.png" width="1280" height="32"
+                    alt="Measured future for Re 25482, AoA 15 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">T2 forecast</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_15-prediction.png" width="1280" height="32"
+                    alt="T2 forecast for Re 25482, AoA 15 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">Error</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_15-error.png" width="1280" height="32"
+                    alt="Error for Re 25482, AoA 15 degrees; 20 synchronized frames."></div>
+            </div></div>
+        </section><section class="forecast-case" aria-label="Worst case: Re 25482, AoA 20 degrees">
+            <div class="case-heading"><h3>Re 25,482 <span>·</span> AoA 20°</h3>
+                <span class="case-rank">Worst · 16/16</span></div>
+            <div class="forecast-panels"><div class="forecast-panel">
+                <span class="mobile-panel-label">Measured future</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_20-truth.png" width="1280" height="32"
+                    alt="Measured future for Re 25482, AoA 20 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">T2 forecast</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_20-prediction.png" width="1280" height="32"
+                    alt="T2 forecast for Re 25482, AoA 20 degrees; 20 synchronized frames."></div>
+            </div><div class="forecast-panel">
+                <span class="mobile-panel-label">Error</span>
+                <div class="atlas"><img class="forecast-strip"
+                    src="../assets/realpde/25425_20-error.png" width="1280" height="32"
+                    alt="Error for Re 25482, AoA 20 degrees; 20 synchronized frames."></div>
+            </div></div>
+        </section>
+        <details class="read-more gallery-notes"><summary>Reading the plots &amp; selection details</summary>
+            <p>Measured future and forecast show speed on the same color scale within each condition. Error is the magnitude of the velocity-vector difference, with one scale across all four conditions. The three panels show the same spatial region.</p>
+            <div class="plot-legend"><span><i class="color-ramp speed"></i> Speed: low → high</span>
+                <span><i class="color-ramp error"></i> Error: 0 → 0.282</span></div>
+            <div class="table-wrap"><table><thead><tr><th>Condition</th><th>Speed range</th></tr></thead><tbody><tr><td>Re 8,863 · AoA 0°</td><td>0–0.150</td></tr><tr><td>Re 5,028 · AoA 5°</td><td>0–0.096</td></tr><tr><td>Re 25,482 · AoA 15°</td><td>0–0.466</td></tr><tr><td>Re 25,482 · AoA 20°</td><td>0–0.461</td></tr></tbody></table></div>
+            <p>We rank the 16 complete validation recordings by local quality without runtime, then show a median-error window from each selected recording. Re is Reynolds number; AoA is angle of attack. Both come from the recording metadata.</p>
+            <p>Forecasts use the exact submitted T2 weights. <a href="../assets/realpde/gallery.json">Selection and inference record</a>.</p>
+        </details>
+    </div>
+<header class="process-heading" id="improvements"><h2>How we built it</h2>
+<p>Explore the improvements we kept and the experiments that shaped our choices.</p></header>
+<details class="solution-chapter" id="representation">
+            <summary><span class="chapter-number">01</span><span>What the model needs to see</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">Make motion, a reference state, and physical scale easy for the model to use.</p>
+<p><strong>Why we explored this.</strong> Early controlled runs improved when we supplied explicit changes and summaries of the observed flow. Later, an error analysis showed that windows with stronger fluctuations also had larger forecast errors and more missed uncertainty bounds. That observation motivated normalizing by local fluctuation scale, then feeding the removed statistics back into the model. The aim was to simplify the forecasting task while keeping the physical information needed to reconstruct the flow.</p>
+<div class="feature-groups"><span><b>Motion</b> Recent changes</span><span><b>Reference</b> Last observed frame</span><span><b>Scale</b> Local flow statistics</span></div>
+<h3 id="motion-features">Make recent motion explicit</h3>
+<p>The early nnU-Net experiments added temporal differences, summaries of the current input window, and a global conditioning path. A later compact U-Net gained from five-frame sliding mean, mean absolute deviation (MAD), and standard deviation channels. These three sliding statistics remain in the final model: they expose the recent flow level and variability at each location. This is context within the observed window; <a href="#history">T2 history</a> adds information from earlier windows.</p>
+<h3 id="last-frame">Last-frame conditioning and residual targets</h3>
+<p>We repeat the last observed u/v channels at every input step. Earlier frames describe motion; the last frame anchors its current position. This is already part of T1.</p>
+<div class="equation math-pair"><span>r = (y − x<sub>last</sub>) / s</span><span>ŷ = x<sub>last</sub> + s · r̂</span></div>
+<p class="caption">y: future velocity · s: local fluctuation scale · r: residual. A zero residual predicts persistence.</p>
+<div class="field-grid">
+<figure><h4>Last observed</h4><img src="../assets/realpde/residual-last.png" alt="Last observed horizontal velocity with a speed scale" width="690" height="459"></figure>
+<figure><h4>Measured future</h4><img src="../assets/realpde/residual-future.png" alt="Future horizontal velocity on the same scale" width="690" height="459"></figure>
+<figure><h4>Target residual</h4><img src="../assets/realpde/residual-delta.png" alt="Signed future minus last-frame horizontal velocity" width="690" height="459"></figure>
+</div>
+<h3 id="local-scale">Local normalization and statistical features</h3>
+<div class="equation">z = (x − μ) / s</div>
+<p>Normalize each location by its recent mean and smoothed fluctuation scale. Feed those statistics back as channels, preserving the magnitude information.</p>
+<div class="field-grid">
+<figure><h4>Local mean μ</h4><img src="../assets/realpde/normalization-mean.png" alt="Temporal mean of horizontal velocity" width="690" height="459"></figure>
+<figure><h4>Fluctuation scale s</h4><img src="../assets/realpde/normalization-scale.png" alt="Spatially smoothed fluctuation scale" width="690" height="459"></figure>
+<figure><h4>Normalized last frame</h4><img src="../assets/realpde/normalization-z.png" alt="Last observed horizontal velocity in local fluctuation units" width="690" height="459"></figure>
+</div>
+<h3 id="preserving-scale">Keep scale available inside the network</h3>
+<p>Supplying scale channels at the input was one step. In the earlier U-Net, we also used local means and scales to modulate features after each InstanceNorm layer, through SPADE. That improved every scored component and supported the hypothesis that normalization was suppressing useful magnitude information. SPADE was a successful U-Net experiment; the final SimVP model retains the input statistics and local-scale residual decoding.</p>
+<details class="evidence"><summary>Experimental evidence and implementation</summary>
+<p>Residual targets and normalization are established forecasting tools; <a href="https://github.com/google-deepmind/weathernext/blob/main/weathernext/utils/normalization.py">GraphCast uses normalized residuals</a>. We combine them with repeated last-frame channels and flow-specific local statistics.</p>
+<div class="table-wrap"><table><thead><tr><th>Development experiment</th><th>Scoring version</th><th>Local quality</th></tr></thead><tbody><tr><td>Within-window summaries, differences and global conditioning</td><td>v6</td><td>82.1980 → 82.4290</td></tr><tr><td>Last-frame residual targets</td><td>v6</td><td>82.405 → 82.772</td></tr><tr><td>Sliding temporal mean/MAD/STD</td><td>v9</td><td>79.2417 → 79.5046</td></tr><tr><td>Local-scale normalization and residual decoding</td><td>v9</td><td>79.504625 → 79.868741</td></tr><tr><td>SPADE after InstanceNorm, over a multiscale control</td><td>v9</td><td>79.869053 → 80.256412</td></tr></tbody></table></div>
+<p>The temporal-statistics change also improved the official Codabench final by <strong>0.416149</strong>. In the subsequent validation diagnostic, observed fluctuation RMS and temporal-difference RMS had Spearman correlations of <strong>0.962</strong> and <strong>0.966</strong> with forecast-error RMS. Those associations motivated the local-scale experiment; they do not establish a causal effect by themselves.</p>
+<p>These comparisons come from separate development stages. Scoring versions and some splits changed, so the gains are not additive. The repeated-last-frame concatenation comparison used different splits and has no isolated effect size. The early global conditioning and SPADE paths belong to the historical U-Nets.</p>
+<p>The 18-channel stem combines u/v, last-frame u/v, sliding mean/MAD/standard deviation, window means, and log scales at 5×5, 3×3 and 9×9 neighborhoods. The plot uses a positive scale floor; training ties that floor to fitted channel statistics.</p>
+<p class="caption">Real recording 10125_0.h5. Evidence: T1 METHOD §§2, 8.3–8.5; experiment ledger: history-conditioned point model, temporal statistics, observed-intensity diagnostic, and multiscale SPADE. <a href="../assets/realpde/explainer-provenance.json">Figure provenance</a>.</p>
+</details>
+<details class="evidence"><summary>What did removing features teach us?</summary>
+<p>Deleting the larger summary stack did not help the early model. A minimal input replaced temporal differences, summary maps and global conditioning with raw fields plus time/x/y coordinates: best local quality fell from <strong>82.9800 to 82.4384</strong>. At a matched training budget, the full feature stack still performed better.</p>
+<p>Removing the coordinates from that minimal model helped slightly, <strong>82.4384 → 82.5063</strong>, while remaining below the full model. This supports testing which information is useful; it does not establish that coordinate removal would improve the full feature stack. These are historical v6 ablations.</p>
+<p class="caption">Evidence: experiment ledger, “Minimal-input ablations” (4 August 2026).</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="augmentation">
+            <summary><span class="chapter-number">02</span><span>View augmentations</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">We introduced cropping to address the overfitting we observed.</p>
+<p>The idea: vary the field of view so the model relies less on a fixed full-field layout and learns from local flow patterns.</p>
+<h3 id="cropping">Spatial cropping</h3>
+<div class="equation math-pair"><span>Raw field: 64 × 128</span><span>Native crop: 32 × 64</span></div>
+<p><strong>25% of the area, used in 50% of samples.</strong> Native crops expose fine local structures. Full-field stride-two views preserve global context.</p>
+<div class="interactive-crop" data-crop-explorer><div class="crop-canvases"><div><canvas id="crop-source" width="768" height="384" aria-label="Raw input field with movable crop rectangle"></canvas><span>RAW INPUT · 64 × 128</span></div><div><canvas id="crop-result" width="512" height="256" aria-label="Selected native-resolution input crop"></canvas><span>INPUT CROP · 32 × 64</span></div><div><canvas id="crop-target" width="512" height="256" aria-label="Future target with the same crop coordinates"></canvas><span>ALIGNED FUTURE TARGET</span></div></div><div class="crop-controls"><label for="crop-x">Left <output id="crop-x-label">32</output><input id="crop-x" type="range" min="0" max="64" value="32"></label><label for="crop-y">Top <output id="crop-y-label">16</output><input id="crop-y" type="range" min="0" max="32" value="16"></label></div><img id="crop-input-image" src="../assets/realpde/crop-input.png" width="128" height="64" alt="Source measured input for the crop explorer" hidden><img id="crop-target-image" src="../assets/realpde/crop-target.png" width="128" height="64" alt="Source measured target for the crop explorer" hidden><p class="caption">Move the crop. Inputs and targets keep the same coordinates.</p></div>
+
+<details class="evidence"><summary>Crop-size ablation</summary>
+<figure><picture><source media="(max-width: 560px)" srcset="../assets/realpde/crop-curves-mobile.png"><img class="wide-plot" src="../assets/realpde/crop-curves.png" alt="Native quarter-area crops outperform both milder resized-crop recipes" width="1241" height="622"></picture><figcaption>Local validation quality across training; runtime excluded.</figcaption></figure>
+<div class="table-wrap"><table><thead><tr><th>Crop recipe</th><th>Best quality</th><th>Epoch</th><th>TKE</th></tr></thead><tbody><tr><td>80–100% area + resize</td><td>81.8438</td><td>390</td><td>80.8037</td></tr><tr><td>40–70% area + resize</td><td>81.9379</td><td>395</td><td>80.8813</td></tr><tr><td>25% area · native crop</td><td>82.1057</td><td>380</td><td>81.3274</td></tr></tbody></table></div>
+<p>Same split, seed, base recipe and 400 × 800 updates. The milder crops resize with bilinear interpolation; the retained crop preserves native samples. This tests the full crop recipe, not area alone.</p>
+<p>Our quarter-area crop removes much more context than the 80–100% and 40–70% resized crops we tested, yet gave the best validation result. It keeps native samples and alternates with full-field views.</p>
+<details class="literature-note"><summary>Related work</summary>
+<p>Small crops are established in vision: <a href="https://docs.pytorch.org/vision/main/generated/torchvision.transforms.RandomResizedCrop.html">Torchvision's RandomResizedCrop</a> defaults to 8–100% of image area. Spatial cropping also appears in PDE representation learning, including <a href="https://proceedings.neurips.cc/paper_files/paper/2023/file/5c46ae130105fa012da0446126c01d1d-Paper-Conference.pdf">Mialon et al. (NeurIPS 2023)</a> and <a href="https://academic.oup.com/nsr/article/11/4/nwad336/7503933">PIANO</a>.</p>
+<p>Our experiment tests native quarter-field crops as regularization for supervised velocity forecasting. The result supports this particular recipe; those earlier works study different objectives.</p>
+</details>
+<p class="caption"><a href="../assets/realpde/crop-evidence.json">Extracted curves and comparison details</a>.</p>
+</details>
+<h3 id="mixup">Same-recording mixup</h3>
+<div class="equation">(x̃, ỹ) = λ(x<sub>A</sub>, y<sub>A</sub>) + (1 − λ)(x<sub>B</sub>, y<sub>B</sub>)</div>
+<p>Mix two non-overlapping windows from the same recording. One coefficient blends both inputs and targets.</p>
+<div class="mixup-demo" data-mixup-explorer><div class="gallery-controls augmentation-controls"><button id="mixup-play" type="button" aria-pressed="false">Play mixup</button><label for="mixup-frame">Frame <output id="mixup-time">20</output> / 20</label><input id="mixup-frame" type="range" min="1" max="20" value="20" aria-label="Mixup sequence frame"></div><div class="mixup-grid"><div class="mixup-window"><h4>Window A</h4><div class="mixup-cell"><span>Input</span><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/mixup-a-input-sequence.png" width="1280" height="32" alt="Window A input velocity magnitude across 20 frames"></div></div><div class="mixup-cell"><span>Target</span><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/mixup-a-target-sequence.png" width="1280" height="32" alt="Window A target velocity magnitude across 20 frames"></div></div></div><div class="mixup-window"><h4>Window B</h4><div class="mixup-cell"><span>Input</span><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/mixup-b-input-sequence.png" width="1280" height="32" alt="Window B input velocity magnitude across 20 frames"></div></div><div class="mixup-cell"><span>Target</span><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/mixup-b-target-sequence.png" width="1280" height="32" alt="Window B target velocity magnitude across 20 frames"></div></div></div><div class="mixup-window"><h4>Mixed</h4><div class="mixup-cell"><span>Input</span><div class="atlas"><img id="mixup-input" class="augmentation-strip" src="../assets/realpde/mixup-input-75-sequence.png" width="1280" height="32" alt="Mixed input velocity magnitude across 20 frames"></div></div><div class="mixup-cell"><span>Target</span><div class="atlas"><img id="mixup-target" class="augmentation-strip" src="../assets/realpde/mixup-target-75-sequence.png" width="1280" height="32" alt="Mixed target velocity magnitude across 20 frames"></div></div></div></div>
+<label for="mixup-weight">Weight on A: <output id="mixup-label">0.75</output><input id="mixup-weight" type="range" min="50" max="100" step="5" value="75"></label>
+<p class="caption">Inputs and targets advance together. The mixing weight stays fixed during playback. All panels share a speed scale: 0–0.172.</p></div>
+<h3 id="reflection">Vertical reflection</h3>
+<div class="equation">u′(row, col) = u(H − 1 − row, col)<br>v′(row, col) = −v(H − 1 − row, col)</div>
+<div class="reflection-demo" data-reflection-explorer><div class="gallery-controls augmentation-controls"><button id="reflection-play" type="button" aria-pressed="false">Play reflection</button><label for="reflection-frame">Frame <output id="reflection-time">20</output> / 20</label><input id="reflection-frame" type="range" min="1" max="20" value="20" aria-label="Reflection sequence frame"></div><div class="field-grid"><figure><h4>Original v</h4><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/reflection-original-sequence.png" width="1280" height="32" alt="Original v across 20 observed frames"></div></figure><figure><h4>Image flip only</h4><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/reflection-wrong-sequence.png" width="1280" height="32" alt="Image flip only across 20 observed frames"></div></figure><figure><h4>Flip + negate v</h4><div class="atlas"><img class="augmentation-strip" src="../assets/realpde/reflection-correct-sequence.png" width="1280" height="32" alt="Flip + negate v across 20 observed frames"></div></figure></div><div class="reflection-legend"><span>−0.050</span><i aria-hidden="true"></i><span>+0.050</span></div><p class="caption">The same observed frames in all three panels. Blue: negative v. Red: positive v.</p></div>
+<details class="evidence"><summary>Augmentation settings &amp; evidence</summary>
+<p><a href="https://arxiv.org/abs/1710.09412">Mixup</a> is established; selecting partners from the same recording keeps the flow condition consistent. T1 development quality was 82.054000 for same-recording mixing versus 81.983664 across recordings.</p>
+<p>T2 mixes every sample using a folded Beta(0.5, 0.5) draw. The crop studies used mixup probability 0.5 and alpha 0.2. Full-field views sample all four stride-two spatial phases.</p>
+<p>Crops and reflections stay aligned across inputs, targets and history maps. Reflecting v intervals also swaps their negated lower and upper endpoints.</p>
+<p class="caption">Real recording 10125_0.h5 · Re 10,142 · AoA 0°. <a href="../assets/realpde/explainer-provenance.json">Figure provenance</a>.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="architecture">
+            <summary><span class="chapter-number">03</span><span>Model architecture and training losses</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">Share most of the model. Give point prediction and uncertainty their own final block.</p>
+<div class="diagram"><div class="pipeline"><div class="pipeline-box">Spatial encoder + seven shared gSTA blocks</div><div class="pipeline-arrow" aria-hidden="true">↓</div><div class="split"><div class="pipeline-box">Point gSTA + decoder<small>Future velocity</small></div><div class="pipeline-box">SPS gSTA + decoder<small>Uncertainty features</small></div></div></div></div>
+<p>A sharp forecast and a useful uncertainty estimate need different features. Splitting late gives each objective capacity while keeping most computation shared.</p>
+<h3 id="objectives">Residual and fluctuation-energy losses</h3>
+<div class="equation">L<sub>point</sub> = L<sub>residual</sub> + 0.8 L<sub>TKE</sub> + 0.15 L<sub>coarse TKE</sub></div>
+<p class="caption">Selected T2 objective. TKE terms reward temporal fluctuation energy at two spatial scales.</p>
+<p>Pixelwise error alone can favor smooth forecasts. Energy terms encourage the model to retain the flow's variation; quantile and SPS losses train the uncertainty bounds.</p>
+<details class="evidence"><summary>Architecture choices &amp; experiment results</summary>
+<p>We build on <a href="https://arxiv.org/abs/2211.12509">SimVPv2/gSTA</a>: spatial encoding, temporal translation and spatial decoding. Shared features with separate task heads follow a familiar <a href="https://arxiv.org/abs/2009.09796">multi-task learning pattern</a>.</p>
+<p>The first seven translator blocks are shared; the final gSTA block and decoder are separate. The point output is detached before the interval loss. Both objectives still train the shared backbone through their own paths.</p>
+<div class="table-wrap"><table><thead><tr><th>T1 development milestone</th><th>Local quality</th></tr></thead><tbody><tr><td>SimVPv2 + joint SPS</td><td>81.971903</td></tr><tr><td>Cropping + 800 updates</td><td>82.105752</td></tr><tr><td>Dedicated late SPS path</td><td>82.151385</td></tr></tbody></table></div>
+<p>These milestones summarize complete configurations. T1 also used an MVPE loss; the selected T2 recipe omitted it. Interval training combines quantile-style supervision with a smooth direct-SPS objective.</p>
+<p class="caption">Evidence: T1 METHOD §§2, 4, 8; T2 METHOD §§2, 4–5. <a href="https://arxiv.org/abs/1905.03222">Quantile-based uncertainty background</a>.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="uncertainty">
+            <summary><span class="chapter-number">04</span><span>Learning uncertainty</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">Learn bounds that adapt to the observed flow and reward useful precision.</p>
+<p><strong>Why we explored this.</strong> Our early calibration experiments showed that forecast errors carried structure: conditioning residual distributions on motion improved their bounds, and local spatial context helped further. The widest intervals covered more targets, yet did not earn the best SPS score. Those results supported two choices: let the input determine the uncertainty, and train for the score's balance between containing the target and keeping the interval narrow.</p>
+<div class="process-strip"><span>Observe the flow</span><b aria-hidden="true">→</b><span>Predict error bounds</span><b aria-hidden="true">→</b><span>Optimize interval quality</span></div>
+<h3 id="flow-dependent-bounds">Let uncertainty depend on the flow</h3>
+<p>The first reference used one fixed residual interval per forecast horizon and velocity component. A small neighbor-aware convolutional model could instead use the local flow context to predict asymmetric bounds. We trained lower and upper residual quantiles, then calibrated them with conformalized quantile regression (CQR).</p>
+<div class="equation">Interval = ŷ + [δ<sub>low</sub>(x), δ<sub>high</sub>(x)]</div>
+<p class="caption">ŷ: point forecast · x: observed flow context · δ: learned lower and upper point-error offsets.</p>
+<h3 id="uncertainty-objective">Train for useful bounds</h3>
+<p>SPS rewards intervals that contain the target while penalizing excessive width, with a multiplier for forecast accuracy. We kept quantile training and added a smooth approximation of this objective. Smooth interval-membership functions supplied gradients; evaluation still used the hard scorer. With the original inputs held fixed, direct-SPS training improved over CQR alone. Adding input-window summaries and a longer fit improved it further.</p>
+<details class="evidence"><summary>Early calibration experiments and what they showed</summary>
+<p>In the first benchmark, the point forecaster was frozen. Calibration used trajectory-group folds; the following are held-out validation results under the early <strong>v6</strong> scoring protocol.</p>
+<div class="table-wrap"><table><thead><tr><th>Interval model</th><th>SPS</th><th>Coverage</th><th>Mean half-width</th></tr></thead><tbody><tr><td>Constant per horizon/channel</td><td>59.856</td><td>75.2%</td><td>0.00941</td></tr><tr><td>Neighbor convolution, Gaussian likelihood</td><td>60.430</td><td>91.1%</td><td>0.01857</td></tr><tr><td>Neighbor convolution, asymmetric CQR</td><td>61.257</td><td>89.7%</td><td>0.01284</td></tr></tbody></table></div>
+<p>CQR improved local four-metric quality from <strong>82.275 to 82.626</strong> over the constant reference. It also beat the Gaussian head's SPS while using narrower intervals. A separate residual-histogram experiment found that motion conditioning supplied most of its gain, with spatial localization adding less.</p>
+<p>The next comparison used a later fixed point checkpoint and a 20% calibration partition. It is a separate benchmark, also scored with v6.</p>
+<div class="table-wrap"><table><thead><tr><th>Width-24 interval head</th><th>Validation SPS</th></tr></thead><tbody><tr><td>Original 13 inputs, CQR</td><td>61.532</td></tr><tr><td>Same inputs, 8 direct-SPS epochs</td><td>61.903</td></tr><tr><td>Full input summaries, 64 direct-SPS epochs</td><td>62.210</td></tr><tr><td>Full-input recipe, second seed</td><td>62.211</td></tr></tbody></table></div>
+<p>The same-input comparison supports direct-SPS training. The full-input result combines richer features and a longer fit. These early v6 SPS values should not be compared directly with later v9 results.</p>
+<p class="caption">Evidence: T1 METHOD §8.2; experiment ledger: frozen-forecaster calibration benchmark, local highest-density intervals, and direct SPS optimization.</p>
+</details>
+<h3 id="joint-uncertainty">Give uncertainty its own learned features</h3>
+<p>Later experiments trained the forecaster and interval head together, allowing uncertainty training to influence their shared representation. The final SimVP model carries this direction forward with a <a href="#architecture">dedicated late SPS path</a>, followed by <a href="#postprocessing">learned interval refinement</a>. The early standalone calibration heads were steps toward that design.</p>
+<details class="evidence"><summary>Joint-training result under the later scoring protocol</summary>
+<p>Under <strong>v9</strong>, a train-only CQR head on a frozen backbone scored validation SPS <strong>42.7046</strong> and local quality <strong>78.4211</strong>. A joint model trained from random initialization reached <strong>46.1662 SPS</strong> and <strong>78.9916 quality</strong>. Calibration selected its epoch and validation remained untouched.</p>
+<p>This compares training recipes, including their budgets and objectives. It supports the joint-training direction without isolating a single architectural change.</p>
+<p class="caption">Evidence: T1 METHOD §8.4; experiment ledger, “Train-only SPS and end-to-end joint training” (9 August 2026).</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="history">
+            <summary><span class="chapter-number">05</span><span>T2 history features</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">T2 adds seven maps from earlier observations to our strongest T1 architecture. The weights stay fixed.</p>
+<div class="history-timeline"><div><strong>Past observations</strong><span>Accumulate flow statistics</span></div><b aria-hidden="true">→</b><div><strong>Predict this window</strong><span>Condition on existing history</span></div><b aria-hidden="true">→</b><div><strong>Update the state</strong><span>Add this input once</span></div></div>
+<p>The past tells us what is typical. Comparing it with the current window reveals shifts in mean flow, variability and fluctuation energy.</p>
+<div class="feature-groups"><span><b>2</b> mean differences</span><span><b>2</b> log-scale differences</span><span><b>1</b> confidence</span><span><b>2</b> energy differences</span></div>
+<div class="field-grid history-fields"><figure><h4>Mean shift · u</h4><img loading="lazy" src="../assets/realpde/history-1.png" alt="Mean shift · u history feature map with its own color scale" width="690" height="459"></figure><figure><h4>Mean shift · v</h4><img loading="lazy" src="../assets/realpde/history-2.png" alt="Mean shift · v history feature map with its own color scale" width="690" height="459"></figure><figure><h4>Log-scale shift · u</h4><img loading="lazy" src="../assets/realpde/history-3.png" alt="Log-scale shift · u history feature map with its own color scale" width="690" height="459"></figure><figure><h4>Log-scale shift · v</h4><img loading="lazy" src="../assets/realpde/history-4.png" alt="Log-scale shift · v history feature map with its own color scale" width="690" height="459"></figure><figure><h4>History confidence</h4><img loading="lazy" src="../assets/realpde/history-5.png" alt="History confidence history feature map with its own color scale" width="690" height="459"></figure><figure><h4>Window energy · u</h4><img loading="lazy" src="../assets/realpde/history-6.png" alt="Window energy · u history feature map with its own color scale" width="690" height="459"></figure><figure><h4>Window energy · v</h4><img loading="lazy" src="../assets/realpde/history-7.png" alt="Window energy · v history feature map with its own color scale" width="690" height="459"></figure></div>
+<p class="caption">Actual feature maps: Re 25,482 · AoA 15° · 180 prior frames. Each map has its own scale.</p>
+<div class="equation">stem = stem<sub>T1</sub> + P<sub>linear</sub>(h) + P<sub>nonlinear</sub>(h)</div>
+<p>A small projection adds <strong>3,537 parameters</strong>—about <strong>0.018%</strong> of the T1 model.</p>
+<details class="evidence"><summary>Feature definitions and validation results</summary>
+<p>Mean and log-scale channels compare the historical flow with the current window. The energy channels use average variance <em>within</em> completed windows, separating fluctuations from changes in window means.</p>
+<p>Confidence grows with prior-frame count. Running sums keep memory fixed; state resets at recording boundaries. Future targets never enter it. Mixup uses the common prefix before both windows.</p>
+<p>Running statistics are standard. The seven-map representation and its injection into the spatial stem are our design choices: a 7→32 linear convolution plus a 7→16→32 nonlinear path, initialized as a zero correction.</p>
+<div class="table-wrap"><table><thead><tr><th>Original package</th><th>Local quality</th><th>Velocity MAE</th></tr></thead><tbody><tr><td>T1</td><td>82.509437</td><td>0.005760069</td></tr><tr><td>T2</td><td>82.713986</td><td>0.005638215</td></tr></tbody></table></div>
+<p><strong>+0.204549 quality; 2.115% lower MAE.</strong> This compares complete packages: T2 also changed mixup, precision, losses, checkpoint selection and PP caching.</p>
+<p class="caption">Same 16 validation recordings and 653 windows. Evidence: T2 METHOD §§2–4, 6, 8. <a href="../assets/realpde/explainer-provenance.json">Figure provenance</a>.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="postprocessing">
+            <summary><span class="chapter-number">06</span><span>Prediction postprocessing</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">Refine the forecast's energy and uncertainty with small learned correction networks.</p>
+<div class="process-strip"><span>Native + reflected views</span><b>→</b><span>Energy correction</span><b>→</b><span>Interval refinement</span></div>
+<p>Averaging predictions can smooth fluctuations. Four small KE networks correct the forecast; a width CNN adjusts uncertainty bounds and shifts.</p>
+<figure><picture><source media="(max-width: 560px)" srcset="../assets/realpde/uncertainty-example-mobile.png"><img class="wide-plot" src="../assets/realpde/uncertainty-example.png" alt="Measured future, point forecast and uncertainty interval over 20 future frames" width="1458" height="741"></picture><figcaption>Re 25,482 · AoA 15°. One pixel selected by observed-input variability.</figcaption></figure>
+<details class="evidence"><summary>Postprocessing methods and validation results</summary>
+<p>Native and vertically reflected inputs run as a packed pair. Mapping back reverses rows and negates v; interval endpoints swap under negation. At fixed T1 checkpoint weights, this TTA step improved quality <strong>82.105752 → 82.188882</strong>.</p>
+<p>The full correction stage combines midpoint blending, analytic fluctuation-energy corrections, four small KE networks, a width CNN and fitted width calibration. These are lightweight correction models, not four full forecasters.</p>
+<div class="table-wrap"><table><thead><tr><th>T2 pipeline</th><th>Before finishing stage</th><th>Final quality</th></tr></thead><tbody><tr><td>Original submission</td><td>82.485017</td><td>82.713986</td></tr><tr><td>Fresh reproduction</td><td>82.467032</td><td>82.708458</td></tr></tbody></table></div>
+<p>The original archive transferred PP from an earlier T2 model. The final training package freezes the new forecaster and fits fresh corrections on 65 optimization recordings, keeping the 16 validation recordings separate.</p>
+<p class="caption">The figure shows final bounds, not a before/after comparison. Evidence: T1 METHOD §§5–8; T2 METHOD §§4–8.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="efficiency">
+            <summary><span class="chapter-number">07</span><span>Inference optimization and reproducibility</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">We optimize neural inference, postprocessing and history updates together.</p>
+<div class="process-strip"><span>Pack both views</span><b>→</b><span>BF16 + CUDA Graphs</span><b>→</b><span>FP32 outputs</span></div>
+<p>Mixed precision reduces neural computation. Graph replay reduces launch overhead. Running statistics keep history storage fixed as the recording grows.</p>
+<div class="result-tiles"><div><strong>9h 38m</strong><span>400 retained training epochs</span></div><div><strong>25m 45s</strong><span>Fresh PP fitting &amp; export</span></div><div><strong>−0.0055</strong><span>Reproduction quality difference</span></div></div>
+<details class="evidence"><summary>Runtime details &amp; reproduction evidence</summary>
+<p><a href="https://pytorch.org/blog/accelerating-pytorch-with-cuda-graphs/">CUDA Graphs</a> and mixed precision are standard tools. We adapted the fixed-shape predictor, history updates and PP to work together under graph replay. Physical statistics and returned arrays stay FP32; returned predictions own their storage.</p>
+<p>The offline Docker pipeline trains the forecaster, fits fresh PP, exports the model and checks the predictor interface. All learned components start from random initialization.</p>
+<div class="table-wrap"><table><thead><tr><th>T2 package</th><th>Local quality</th><th>Velocity MAE</th></tr></thead><tbody><tr><td>Original submission</td><td>82.713986</td><td>0.005638215</td></tr><tr><td>Fresh reproduction</td><td>82.708458</td><td>0.005650316</td></tr></tbody></table></div>
+<p>Training totaled 9h 38m 52s across two Colab sessions, including scheduled validation. PP cache generation, fitting and export took 25m 45s. These are measured stage durations, excluding downtime and recovery work.</p>
+<p class="caption">Both evaluations use the same 16 recordings and 653 windows. Evidence: T2 METHOD §§7–9 and completed-run reports.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details><details class="solution-chapter" id="what-didnt-work">
+            <summary><span class="chapter-number">08</span><span>What didn’t make the final model</span><span class="chapter-toggle" aria-hidden="true">+</span></summary>
+            <div class="chapter-content"><p class="chapter-gist">The experiments we moved on from helped shape the final solution.</p>
+<p>We explored alternative features, architectures, and augmentations, retaining changes that improved validation performance. We stopped some trials early, usually when their initial validation results did not justify further training. Several ideas improved training metrics or individual scores without improving overall forecast quality. The results below reflect the configurations and training budgets we tested.</p>
+
+<h3 id="unsuccessful-features">Features</h3>
+<p><strong>More explicit flow geometry.</strong> We tested whether giving the uncertainty model a solid mask, distance to the boundary, and vorticity and strain features would improve its error bounds. With the forecaster, folds, seed, and training budget held fixed, validation SPS fell from <strong>61.293 to 61.116</strong>. Enlarging the neighborhood reduced it further, to <strong>60.783</strong>. Coverage rose, but the intervals widened and their score fell. These particular extra features did not improve the uncertainty model.</p>
+<p><strong>Removing the derived features.</strong> We tested whether a simpler input would reduce overfitting. Removing temporal differences, local summaries, and global conditioning together lowered quality. A raw-only variant recovered a little by dropping coordinates, but still trailed the full feature stack. Adding an explicit half-cosine time channel to that minimal model also hurt. We retained the derived features.</p>
+<details class="evidence"><summary>Feature ablation results</summary>
+<p>These are early U-Net experiments under the <strong>v6</strong> scoring protocol. They concern features derived from the current input window, separate from the longer recording history available in Track 2.</p>
+<div class="table-wrap"><table><thead><tr><th>Input recipe</th><th>Best local quality</th><th>What changed</th></tr></thead><tbody>
+<tr><td>Full feature stack</td><td>82.9800</td><td>Reference with differences, summaries, and global conditioning</td></tr>
+<tr><td>Raw inputs + time/y/x coordinates</td><td>82.4384</td><td>Removed the derived feature bundle</td></tr>
+<tr><td>Raw inputs only</td><td>82.5063</td><td>Also removed the coordinates</td></tr>
+<tr><td>Raw inputs + half-cosine time</td><td>82.4247</td><td>Added time to the raw-only variant</td></tr>
+</tbody></table></div>
+<p>At a matched 6,000 optimizer steps, the full recipe led the raw-plus-coordinates variant, <strong>82.8885 versus 82.3467</strong>. The feature-removal experiment tested the bundle as a whole; the coordinate and time-channel comparisons used the minimal model.</p>
+<p class="caption">Evidence: experiment ledger, “Boundary-aware CQR ablation” and “Minimal-input ablations.” See <a href="#representation">what the model needs to see</a> for the features we retained.</p>
+</details>
+
+<h3 id="unsuccessful-architectures">Architectures</h3>
+<p><strong>Trying other forecasters.</strong> The search extended beyond SimVP: we trained a ConvNeXt U-Net, SwinUNETR, a SimVP model with a parallel Fourier/FNO adapter, and several wavelet, recurrent, and temporal-attention variants. The completed 400-epoch ConvNeXt, Fourier-adapter, and SwinUNETR runs reached local quality scores of <strong>82.0299, 81.7435, and 81.3539</strong>. We continued developing the SimVP recipe used in the final submission.</p>
+<p><strong>Learning a second correction with WDNO.</strong> We tried a wavelet diffusion neural operator as a residual refiner, including joint training and a version on top of a frozen SimVP. The frozen-base experiment produced only tiny changes. In a later fine-tuning run, the best quality equaled the base forecast with the correction gate set to zero: the refinement was effectively disabled. We dropped this extra stage.</p>
+<p><strong>CNO3D.</strong> We trained a CNO3D model with a dedicated uncertainty path and stopped early after <strong>11 epochs</strong>. Its best validation quality was <strong>72.2276</strong>, reached at epoch 10.</p>
+<details class="evidence"><summary>Architecture results and training budgets</summary>
+<p>Scores are the best <strong>local validation quality without runtime</strong>. Epoch counts show training completed against the planned budget.</p>
+<h4>Completed</h4>
+<div class="table-wrap"><table><thead><tr><th>Architecture</th><th>Epochs / budget</th><th>Best quality</th></tr></thead><tbody>
+<tr><td>ConvNeXt U-Net + dedicated uncertainty path</td><td>400 / 400</td><td>82.0299</td></tr>
+<tr><td>SimVP + parallel Fourier/FNO adapter</td><td>400 / 400</td><td>81.7435</td></tr>
+<tr><td>SwinUNETR, approximately 15M parameters</td><td>400 / 400</td><td>81.3539</td></tr>
+</tbody></table></div>
+<p>The Fourier trial used a parallel adapter within SimVP. ConvNeXt used 800 updates per epoch; the Fourier and SwinUNETR runs used 400.</p>
+<h4>Stopped early</h4>
+<div class="table-wrap"><table><thead><tr><th>Architecture</th><th>Epochs / budget</th><th>Best quality</th></tr></thead><tbody>
+<tr><td>CNO3D + dedicated uncertainty path</td><td>11 / 1,000</td><td>72.2276</td></tr>
+<tr><td>SimVP + Legendre multiwavelet translator</td><td>105 / 400</td><td>80.0401</td></tr>
+<tr><td>SimVP + jointly trained WDNO refiner</td><td>130 / 400</td><td>79.8104</td></tr>
+<tr><td>ConvTT-LSTM, approximately 15M parameters</td><td>5 / 400</td><td>75.1754</td></tr>
+<tr><td>Small TAU</td><td>405 / 600</td><td>81.6119</td></tr>
+<tr><td>gSTA + TAU concatenation</td><td>260 / 400</td><td>81.3967</td></tr>
+<tr><td>PFGNet</td><td>10 / 600</td><td>79.5431</td></tr>
+</tbody></table></div>
+<h4>Comparing WDNO refinement with its own base forecast</h4>
+<p>We stopped the frozen-SimVP/WDNO run after 390 of 400 planned epochs. Its best refined quality was <strong>81.8078</strong>, versus <strong>81.8123</strong> for the base forecast evaluated alongside it. The largest positive difference during training was only <strong>+0.0046</strong>. We stopped the subsequent fine-tuning run after 65 of 100 planned epochs. Its best quality was <strong>81.8525</strong>, equal to the base with a zero correction gate; none of its validation evaluations improved on the corresponding base.</p>
+<p class="caption"><a href="../assets/realpde/architecture-trials.json">Architecture trial summary</a>, including training budgets, best checkpoints, and refinement comparisons.</p>
+</details>
+
+<h3 id="unsuccessful-augmentations">Augmentations</h3>
+<p><strong>Gaussian input noise.</strong> Adding noise at 1% of each recording's velocity standard deviation produced a misleadingly low training loss. The noise inflated the local temporal scale used for normalization, reducing the normalized velocity-MSE term without a matching validation improvement. Best quality was <strong>81.55</strong>, about 0.3–0.4 points below the comparable clean run. We removed this augmentation.</p>
+<p><strong>Mixing across recordings and resizing larger crops.</strong> Broadening mixup to different recordings gave a slightly lower score than using windows from the same recording. Larger crops resized to the model's input grid also underperformed the small crop kept at native resolution. We retained the same-recording mixing and native-crop recipes.</p>
+<p><strong>Perturbing temporal Fourier modes.</strong> An earlier experiment varied the amplitudes of low-frequency temporal modes to regularize fluctuation energy while preserving mean flow. It slightly improved peak TKE and reduced the training–validation TKE gap, but best overall quality fell from <strong>82.0878 to 82.0392</strong>. Improving the targeted diagnostic was not enough to improve the forecast's combined score.</p>
+<details class="evidence"><summary>Augmentation comparisons</summary>
+<div class="table-wrap"><table><thead><tr><th>Experiment</th><th>Best local quality</th><th>Reference in that comparison</th></tr></thead><tbody>
+<tr><td>Mixup across recordings</td><td>81.9837</td><td>82.0540, same-recording mixup</td></tr>
+<tr><td>80–100% area crop + resize</td><td>81.8438</td><td>82.1057, native 25% area crop</td></tr>
+<tr><td>40–70% area crop + resize</td><td>81.9379</td><td>82.1057, native 25% area crop</td></tr>
+<tr><td>Temporal spectral augmentation</td><td>82.0392</td><td>82.0878, earlier v6 control</td></tr>
+</tbody></table></div>
+<p>The crop runs shared a split, seed, and 400-epoch training recipe, varying crop area and resampling together. Mixup was disabled in the Gaussian-noise experiment. Spectral augmentation used an earlier v6 control, with separate checkpoints for its best TKE and best overall quality.</p>
+<p class="caption">Evidence: augmentation ledger, “Full-trajectory Gaussian input noise” and “Mixup across all training trajectories”; experiment ledger, “TKE-targeted temporal spectral augmentation”; <a href="../assets/realpde/crop-evidence.json">crop comparison results</a>. See <a href="#augmentation">view augmentations</a> for the retained transformations.</p>
+</details>
+<a class="chapter-back" href="#improvements">↑ Back to the process</a></div>
+        </details>
+<p class="article-credit">Adapted from <a href="https://seroy123.github.io/work/realpde/">Roy Segal’s Team Pistachio write-up</a>. Visualizations and interactive examples are hosted locally. Built on <a href="https://arxiv.org/abs/2211.12509">SimVPv2/gSTA</a>.</p>
+</article></main>
+<footer class="footer"><a href="#problem">↑ Back to the problem</a><span>© 2026 Amit Aharoni</span></footer></div></body></html>

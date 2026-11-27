@@ -13,6 +13,7 @@
     <style>
         html {
             scroll-behavior: smooth;
+            scroll-padding-top: 90px;
         }
     </style>
 </head>
@@ -27,11 +28,11 @@
                     <a href="#publication" class="text-blue-700 hover:text-blue-900 transition-colors">Publications</a>
                     <a href="#education" class="text-blue-700 hover:text-blue-900 transition-colors">Education</a>
                     <a href="#competitions" class="text-blue-700 hover:text-blue-900 transition-colors">Competitions</a>
-                    <a href="#projects" class="text-blue-700 hover:text-blue-900 transition-colors">Projects</a>
+
                     <a href="#contact" class="text-blue-700 hover:text-blue-900 transition-colors">Contact</a>
                 </div>
                 <div class="md:hidden">
-                    <button id="mobile-menu-btn" class="text-blue-700">
+                    <button id="mobile-menu-btn" class="text-blue-700" aria-label="Toggle navigation" aria-controls="mobile-menu" aria-expanded="false">
                         <i data-lucide="menu"></i>
                     </button>
                 </div>
@@ -42,7 +43,7 @@
                 <a href="#publication" class="block text-blue-700 hover:text-blue-900 transition-colors">Publications</a>
                 <a href="#education" class="block text-blue-700 hover:text-blue-900 transition-colors">Education</a>
                 <a href="#competitions" class="block text-blue-700 hover:text-blue-900 transition-colors">Competitions</a>
-                <a href="#projects" class="block text-blue-700 hover:text-blue-900 transition-colors">Projects</a>
+
                 <a href="#contact" class="block text-blue-700 hover:text-blue-900 transition-colors">Contact</a>
             </div>
         </div>
@@ -62,7 +63,7 @@
                     <p class="text-lg text-slate-600 mb-8 max-w-2xl">
 </p>
                     <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-                        <a href="#projects" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center">
+                        <a href="#competitions" class="bg-blue-600 text-white px-8 py-3 rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center">
                             Explore My Work
                         </a>
                         <a href="#contact" class="border-2 border-blue-600 text-blue-600 px-8 py-3 rounded-lg hover:bg-blue-50 transition-colors inline-flex items-center justify-center">
@@ -126,6 +127,23 @@
     <section id="experience" class="py-16 px-4 bg-gradient-to-br from-blue-50 to-slate-50">
         <div class="max-w-6xl mx-auto">
             <h2 class="text-3xl lg:text-4xl font-bold text-blue-900 text-center mb-12">Professional Experience</h2>
+
+            <div class="bg-white p-8 rounded-xl shadow-sm border border-blue-100 hover:shadow-md transition-shadow mb-8">
+                <div class="flex items-start gap-4 mb-4">
+                    <div class="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 bg-blue-50 text-blue-600 border border-blue-100" aria-hidden="true">
+                        <i data-lucide="brain-circuit" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-bold text-blue-900">Data Scientist (ML Technical Lead) at PLAYSTUDIOS</h3>
+                        <span class="text-sm text-slate-500">June 2026 - Present</span>
+                    </div>
+                </div>
+                <ul class="list-disc pl-5 space-y-3 text-slate-600">
+                    <li>Reduced LTV prediction error by approximately <strong>50%</strong> versus the existing model by ensembling user-level and cohort-level models for marketing ROAS optimization.</li>
+                    <li>Led recommendation system research for multiple products and owned the entire data and analytics domain of a pre-launch short-form drama app, including event instrumentation and BI.</li>
+                    <li>Developed and deployed an LLM-based analytics agent automating daily business insights across multiple gaming studios.</li>
+                </ul>
+            </div>
 
             <div class="bg-white p-8 rounded-xl shadow-sm border border-blue-100 hover:shadow-md transition-shadow mb-8">
                 <div class="flex items-center gap-4 mb-4">
@@ -230,6 +248,25 @@
             <h2 class="text-3xl lg:text-4xl font-bold text-blue-900 text-center mb-12">Data Science Competitions</h2>
 
             <div class="grid lg:grid-cols-2 gap-8 mb-12">
+                <article class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col lg:flex-row">
+                    <a href="realpde/" class="lg:w-2/5 bg-slate-50 border-b lg:border-b-0 lg:border-r border-blue-100 flex items-center justify-center p-6" aria-label="Read our RealPDE solution">
+                        <img src="assets/realpde/condition-map.png" alt="RealPDE validation conditions by Reynolds number and angle of attack" class="w-full h-56 object-contain" loading="lazy">
+                    </a>
+                    <div class="p-6 lg:p-8 flex flex-col flex-1">
+                        <div class="flex items-center flex-wrap gap-3 mb-4">
+                            <span class="text-sm bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full font-bold flex items-center"><i data-lucide="award" class="w-4 h-4 mr-1"></i> 2nd Place · Both Tracks</span>
+                            <span class="text-sm text-slate-500">NeurIPS 2026</span>
+                        </div>
+                        <h3 class="text-2xl font-bold text-blue-900 mb-3">RealPDE — Fluid Dynamics Forecasting</h3>
+                        <p class="text-slate-600 mb-4">Developed deep learning models for fluid dynamics forecasting with uncertainty estimation and test-time adaptation. Team Pistachio won <strong>2nd place in both tracks</strong>, with a <strong>$6,000 team prize</strong>.</p>
+                        <p class="text-slate-600 mb-6">Selected for an <strong>oral presentation at NeurIPS 2026</strong> in Sydney, December 2026.</p>
+                        <div class="flex flex-wrap items-center gap-6 mt-auto">
+                            <a href="realpde/" class="inline-flex items-center text-blue-600 hover:text-blue-800 transition-colors text-sm font-semibold">Explore the Solution <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i></a>
+                            <a href="https://github.com/seroy123/realpde-pistachio" target="_blank" rel="noopener noreferrer" class="inline-flex items-center text-blue-600 hover:text-blue-800 transition-colors text-sm font-semibold"><i data-lucide="github" class="w-4 h-4 mr-1"></i> Solution Code</a>
+                        </div>
+                    </div>
+                </article>
+
                 <article class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
                     <div class="h-48 bg-slate-50 relative border-b border-slate-100 p-4">
                         <img src="images/mafat.png" alt="MAFAT Web Activity Segmentation" class="w-full h-full object-contain">
@@ -320,50 +357,7 @@
         </div>
     </section>
 
-    <section id="projects" class="py-16 px-4 bg-gradient-to-br from-blue-50 to-slate-50">
-        <div class="max-w-6xl mx-auto">
-            <h2 class="text-3xl lg:text-4xl font-bold text-blue-900 text-center mb-12">Latest Projects</h2>
-
-            <div class="grid md:grid-cols-2 gap-8">
-                <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                    <div class="h-48 bg-slate-200 relative">
-                        <img src="images/bot%20farm.png" alt="Uncovering Bot Operations" class="w-full h-full object-cover">
-                    </div>
-                    <div class="p-6 flex flex-col flex-grow">
-                        <div class="flex items-center flex-wrap gap-3 mb-3">
-                            <h3 class="text-xl font-bold text-blue-900">Uncovering Bot Operations</h3>
-                            <span class="bg-purple-100 text-purple-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Research</span>
-                        </div>
-                        <p class="text-slate-600 mb-6 flex-grow">
-                            Spearheaded a comprehensive research initiative to detect sophisticated bot networks.<br><br>
-                            Developed a novel unsupervised graph grouping algorithm to identify complex user behavior patterns.
-                            Led the project end-to-end, from initial problem discovery to production deployment - driving deeper analytical insights and successful client POCs.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="bg-white rounded-xl shadow-sm border border-blue-100 overflow-hidden hover:shadow-md transition-shadow flex flex-col">
-                    <div class="h-48 bg-slate-200 relative">
-                        <img src="images/kaggle%20agent%20swarm.jpg" alt="Kaggle Agents Swarm" class="w-full h-full object-cover">
-                    </div>
-                    <div class="p-6 flex flex-col flex-grow">
-                        <div class="flex items-center flex-wrap gap-3 mb-3">
-                            <h3 class="text-xl font-bold text-blue-900">Kaggle Agents Swarm</h3>
-                            <span class="bg-green-100 text-green-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Open Source</span>
-                        </div>
-                        <p class="text-slate-600 mb-6 flex-grow">
-                            Engineered an automated, multi-agent swarm system leveraging the Kimi LLM to autonomously tackle and solve complex Kaggle competitions. The platform features a fully integrated website UI and a dedicated Telegram bot for seamless, real-time interaction and monitoring.
-                        </p>
-                        <a href="https://github.com/amita1996/Kaggle-Agent-Swarm" target="_blank" class="inline-flex items-center text-blue-600 hover:text-blue-800 transition-colors text-sm font-semibold mt-auto">
-                            <i data-lucide="github" class="w-4 h-4 mr-2"></i> View on GitHub
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section id="contact" class="py-16 px-4 bg-white">
+<section id="contact" class="py-16 px-4 bg-white">
         <div class="max-w-4xl mx-auto text-center">
             <h2 class="text-3xl lg:text-4xl font-bold text-blue-900 mb-8">Let's Connect</h2>
             <p class="text-lg text-slate-600 mb-12">
@@ -412,6 +406,7 @@
         
         mobileMenuBtn.addEventListener('click', () => {
             mobileMenu.classList.toggle('hidden');
+            mobileMenuBtn.setAttribute('aria-expanded', String(!mobileMenu.classList.contains('hidden')));
         });
 
         // Close mobile menu when clicking on links
@@ -419,6 +414,7 @@
         mobileLinks.forEach(link => {
             link.addEventListener('click', () => {
                 mobileMenu.classList.add('hidden');
+                mobileMenuBtn.setAttribute('aria-expanded', 'false');
             });
         });
     </script>
